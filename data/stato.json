@@ -1,1 +1,1 @@
-{"data_center":{"controllato":"2026-12-29T10:30:33Z","errore":null},"energia":{"controllato":"2026-12-29T00:39:00Z","errore":"The read operation timed out"},"versione":"0c4fa85c66fc"}
+{"data_center":{"controllato":"2026-12-29T14:57:45Z","errore":null},"energia":{"controllato":"2026-12-29T00:39:00Z","errore":"<urlopen error [Errno 104] Connection reset by peer>"},"versione":"0c4fa85c66fc"}
