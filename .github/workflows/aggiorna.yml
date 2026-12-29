@@ -1,0 +1,71 @@
+# Ogni giorno scarica i dati nuovi, pubblica il sito e avvisa delle novità.
+name: Aggiorna e pubblica
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # 14:17 UTC, quando i prezzi del giorno dopo sono già usciti
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: aggiorna-e-pubblica
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.sito.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Scarica i dati nuovi
+        id: dati
+        continue-on-error: true # se una fonte è ferma si pubblica comunque il resto
+        run: python3 -B scripts/aggiorna_dati.py --riepilogo "$RUNNER_TEMP/novita.md"
+
+      - name: Controlla i dati
+        run: python3 -B -m unittest discover tests
+
+      - name: Salva i dati nel repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || { git commit -m "Aggiorna i dati"; git push; }
+
+      - name: Prepara il sito
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - name: Pubblica il sito
+        id: sito
+        uses: actions/deploy-pages@v5
+
+      # Una "issue" fa arrivare una email a chi possiede il progetto.
+      - name: Avvisa delle novità
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: ${{ steps.sito.outputs.page_url }}
+        run: |
+          file="$RUNNER_TEMP/novita.md"
+          if [ -s "$file" ]; then
+            count=$(wc -l < "$file")
+            printf '\n[Apri la mappa](%s)\n\n@%s\n' "$SITE" "$GITHUB_REPOSITORY_OWNER" >> "$file"
+            gh issue create --title "Novità sulla mappa: $count" --body-file "$file"
+          fi
+
+      - name: Segnala le fonti che non hanno risposto
+        if: steps.dati.outcome == 'failure'
+        run: |
+          cat data/stato.json
+          exit 1
