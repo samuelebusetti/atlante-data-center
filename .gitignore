@@ -1,0 +1,4 @@
+__pycache__/
+*.tmp
+# Si ricrea con scripts/aggiorna_dati.py
+data/atlante.sqlite

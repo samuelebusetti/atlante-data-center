@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlante energetico dei data center</title>
+  <meta name="description" content="Dove sono i grandi data center AI, quanta energia usano e quanto costerebbe costruirne uno a Milano, Francoforte o Malmö.">
+  <link rel="icon" href="assets/icona.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/stile.css">
+  <script type="importmap">
+    { "imports": { "three": "./assets/vendor/three.module.min.js" } }
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="Globo dei data center">
+      <canvas id="globe" aria-label="Globo 3D: l'altezza di ogni barra è la potenza del data center"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <div class="scrim" aria-hidden="true"></div>
+      <div id="tooltip" role="status" hidden></div>
+
+      <header class="intro">
+        <h1>Atlante energetico dei data center</h1>
+        <p class="total"><span id="total-value">–</span> <span class="unit">GW</span></p>
+        <p id="total-note" class="note"></p>
+        <ul class="legend">
+          <li><i class="swatch now"></i>Potenza attiva</li>
+          <li><i class="swatch planned"></i>Aumento previsto</li>
+          <li><i class="ring"></i>Novità dell’ultimo mese</li>
+        </ul>
+      </header>
+
+      <div class="news">
+        <button type="button" id="news-toggle" aria-expanded="false" aria-controls="news-panel">Novità <span id="news-count" hidden></span></button>
+        <div id="news-panel" hidden>
+          <ol id="news-list"></ol>
+          <button type="button" id="news-more"></button>
+          <p id="news-checked"></p>
+        </div>
+      </div>
+
+      <div id="toast" role="status" hidden>
+        <span id="toast-text"></span>
+        <button type="button" id="toast-action"></button>
+        <button type="button" id="toast-close" aria-label="Chiudi">×</button>
+      </div>
+
+      <aside class="ranking">
+        <h2>I più grandi</h2>
+        <ol id="ranking"></ol>
+      </aside>
+
+      <div class="timeline">
+        <button id="play" type="button" aria-label="Avvia l'animazione nel tempo"></button>
+        <div class="track">
+          <input id="time" type="range" step="1" aria-label="Mese visualizzato">
+          <div id="ticks" aria-hidden="true"></div>
+        </div>
+        <output id="time-label" for="time"></output>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Simulatori">
+      <nav class="tabs" aria-label="Simulatore">
+        <a href="#dove">Dove costruirlo?</a>
+        <a href="#quando">Quando calcolare?</a>
+      </nav>
+      <p class="lead" id="verdict" data-view="dove"></p>
+      <p class="lead" id="when-verdict" data-view="quando" hidden></p>
+
+      <form class="controls" id="controls">
+        <label>
+          <span>Potenza computer <output id="power-out"></output></span>
+          <input name="power" type="range" min="10" max="500" step="10" value="100">
+        </label>
+        <label>
+          <span>Utilizzo medio <output id="usage-out"></output></span>
+          <input name="usage" type="range" min="30" max="100" step="5" value="80">
+        </label>
+        <fieldset>
+          <legend>Raffreddamento</legend>
+          <label><input type="radio" name="cooling" value="aria" checked><span>Ad aria</span></label>
+          <label><input type="radio" name="cooling" value="liquido"><span>A liquido</span></label>
+        </fieldset>
+        <label class="wide" data-view="quando" hidden>
+          <span>Calcoli rimandabili, per esempio addestramento AI <output id="share-out"></output></span>
+          <input name="share" type="range" min="5" max="100" step="5" value="30">
+        </label>
+        <fieldset data-view="quando" hidden>
+          <legend>Spostabili entro</legend>
+          <label><input type="radio" name="window" value="6"><span>6 ore</span></label>
+          <label><input type="radio" name="window" value="12"><span>12 ore</span></label>
+          <label><input type="radio" name="window" value="24" checked><span>24 ore</span></label>
+        </fieldset>
+      </form>
+
+      <div data-view="quando" hidden>
+        <div class="metric">
+          <h3>Prezzo adesso <span id="live-time"></span></h3>
+          <ul id="live-list"></ul>
+          <p id="live-missing" class="note" hidden>I prezzi di oggi arriveranno con il prossimo aggiornamento.</p>
+        </div>
+
+        <div class="metric">
+          <h3>Risparmio <span>milioni di € l’anno</span></h3>
+          <div id="savings"></div>
+        </div>
+
+        <div class="metric">
+          <h3 id="calendar-title"></h3>
+          <div class="calendar">
+            <div class="calendar-hours" aria-hidden="true"><span>0</span><span>12</span><span>24</span></div>
+            <div class="calendar-area">
+              <canvas id="calendar" role="img"></canvas>
+              <i id="day-marker"></i>
+            </div>
+            <div id="calendar-months" aria-hidden="true"></div>
+          </div>
+          <p class="scale"><span id="scale-low"></span><i id="scale-ramp"></i><span id="scale-high"></span><span class="hint">Tocca un giorno</span></p>
+        </div>
+
+        <div class="metric">
+          <div class="day-head">
+            <div>
+              <h3 id="day-title"></h3>
+              <p id="day-saving"></p>
+            </div>
+            <div class="day-nav">
+              <button type="button" id="day-before" aria-label="Giorno precedente">‹</button>
+              <input type="date" id="day" aria-label="Giorno mostrato">
+              <button type="button" id="day-after" aria-label="Giorno successivo">›</button>
+            </div>
+          </div>
+          <div id="day-chart"></div>
+          <ul class="legend day-legend">
+            <li><i class="swatch fixed"></i>Non rimandabili</li>
+            <li><i class="swatch" id="moved-swatch"></i>Rimandabili, spostati</li>
+            <li><i class="dash"></i>Prima</li>
+          </ul>
+          <button type="button" id="day-best">Vai al giorno con più risparmio</button>
+        </div>
+      </div>
+
+      <div id="metrics" data-view="dove"></div>
+
+      <div class="chart-head" data-view="dove">
+        <h3 id="chart-title"></h3>
+        <div class="switch" id="metric-switch" role="group" aria-label="Dato mostrato nel grafico">
+          <button type="button" data-metric="cost" aria-pressed="true">Costo</button>
+          <button type="button" data-metric="co2" aria-pressed="false">CO₂</button>
+          <button type="button" data-metric="pue" aria-pressed="false">PUE</button>
+        </div>
+      </div>
+      <div id="chart" data-view="dove"></div>
+
+      <details>
+        <summary>Come sono calcolati i numeri</summary>
+        <p>Per ognuna delle <span id="period"></span>, il consumo è la potenza dei computer moltiplicata per il PUE, cioè il rapporto tra energia totale ed energia usata dai computer. Il PUE sale con la temperatura esterna.</p>
+        <p id="pue-note"></p>
+        <p data-view="quando" hidden>Il giorno è diviso in fasce di 6, 12 o 24 ore. In ogni fascia i calcoli rimandabili riempiono le ore meno care, fino alla potenza installata; il lavoro totale non cambia. I prezzi del giorno dopo sono pubblici dal pomeriggio prima, quindi il piano è realizzabile. Il risparmio è però un massimo teorico: suppone lavori interrompibili senza perdite, consumo proporzionale all’uso e nessun effetto sui prezzi. La CO₂ non compare perché i dati disponibili sono mensili, non orari.</p>
+        <p>Il costo usa solo il prezzo all'ingrosso del giorno prima: mancano oneri di rete, tasse, contratti a lungo termine, terreno e costruzione. La CO₂ usa l'intensità media mensile nazionale. I valori servono a confrontare le città, non a decidere un investimento.</p>
+      </details>
+      <footer>
+        <p>I dati si aggiornano da soli; <span id="checked"></span>. Data center: <a href="https://epoch.ai/data/ai-data-centers">Epoch AI</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>), una selezione di grandi siti e non un censimento; le date future sono proiezioni. Posizioni: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>), spesso approssimate alla località. Prezzi: Bundesnetzagentur | <a href="https://www.smard.de/">SMARD.de</a> tramite <a href="https://www.energy-charts.info/">Energy-Charts</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>), medie orarie. Temperature: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>). CO₂: <a href="https://ember-energy.org/">Ember</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>). Confini: Natural Earth. Medie, stime e confronti sono elaborazioni di questo progetto, indipendente dalle fonti e dalle aziende citate.</p>
+      </footer>
+    </section>
+  </main>
+  <noscript>Per vedere il globo serve JavaScript.</noscript>
+</body>
+</html>
