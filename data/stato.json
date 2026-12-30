@@ -1,1 +1,1 @@
-{"data_center":{"controllato":"2026-12-29T14:57:45Z","errore":null},"energia":{"controllato":"2026-12-29T00:39:00Z","errore":"<urlopen error [Errno 104] Connection reset by peer>"},"versione":"0c4fa85c66fc"}
+{"data_center":{"controllato":"2026-12-30T14:59:02Z","errore":null},"energia":{"controllato":"2026-12-29T00:39:00Z","errore":"HTTP Error 503: Service Unavailable"},"versione":"6149dddca8f0"}
