@@ -1,1 +1,1 @@
-{"data_center":{"controllato":"2026-12-30T14:59:02Z","errore":null},"energia":{"controllato":"2026-12-29T00:39:00Z","errore":"HTTP Error 503: Service Unavailable"},"versione":"6149dddca8f0"}
+{"data_center":{"controllato":"2026-12-31T14:58:47Z","errore":null},"energia":{"controllato":"2026-12-29T00:39:00Z","errore":"HTTP Error 504: Gateway Time-out"},"versione":"73502b725ca0"}
